@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Betlife Food - Zdrowa Żywność na Rynki Europejskie</title>
+    <!-- Leaflet GeoJSON -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #2ecc71;
+            --secondary-color: #27ae60;
+            --dark-color: #2c3e50;
+            --light-color: #ecf0f1;
+            --white: #ffffff;
+            --accent-color: #e74c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--dark-color);
+            overflow-x: hidden;
+            zoom: 0.8;
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.98);
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        nav.scrolled {
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo span {
+            color: var(--dark-color);
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--dark-color);
+            font-weight: 500;
+            transition: color 0.3s ease;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary-color);
+            transition: width 0.3s ease;
+        }
+
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary-color);
+        }
+
+        .burger {
+            display: none;
+            flex-direction: column;
+            cursor: pointer;
+            gap: 5px;
+        }
+
+        .burger div {
+            width: 25px;
+            height: 3px;
+            background: var(--dark-color);
+            transition: all 0.3s ease;
+        }
+
+        /* Hero/Map Section */
+        .hero {
+            margin-top: 70px;
+            min-height: auto;
+            background: linear-gradient(135deg, #f8f9fa 0%, #ecf0f1 100%);
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            padding: 2rem 0;
+        }
+
+        .map-container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: auto auto;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 3rem;
+            padding: 2rem 2rem;
+        }
+
+        .map-wrapper {
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            grid-column: 1;
+            grid-row: 1 / 3;
+        }
+
+        .leaflet-map {
+            width: 100%;
+            height: 400px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+        }
+
+        /* Modal styles */
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            z-index: 2000;
+        }
+        .modal.active { display: block; }
+        .modal-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.35);
+            backdrop-filter: blur(2px);
+        }
+        .modal-dialog {
+            position: relative;
+            margin: 6vh auto;
+            max-width: 760px;
+            background: var(--white);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+            padding: 1.6rem 2rem;
+            animation: modalPop 0.25s ease;
+        }
+        @keyframes modalPop {
+            from { transform: translateY(12px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .modal-close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: transparent;
+            border: none;
+            font-size: 1.6rem;
+            line-height: 1;
+            cursor: pointer;
+            color: var(--dark-color);
+        }
+        .modal-title {
+            font-size: 1.6rem;
+            margin-bottom: 0.4rem;
+            color: var(--dark-color);
+        }
+        .modal-subtitle {
+            color: #546e7a;
+            margin-bottom: 1rem;
+        }
+        .modal-insights {
+            margin: 0.8rem 0 1.2rem;
+        }
+        .modal-insights ul { margin: 0; padding-left: 1.1rem; }
+        .modal-insights li { margin: 0.4rem 0; }
+        .modal-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.8rem;
+        }
+        .stat-card {
+            background: #f7f9fb;
+            border-radius: 12px;
+            padding: 0.8rem 1rem;
+            border: 1px solid #e6eef5;
+        }
+        .stat-label { color: #6b7a86; font-size: 0.85rem; }
+        .stat-value { font-weight: 700; color: var(--secondary-color); font-size: 1.1rem; }
+
+        /* Leaflet selected country glow effect */
+        .leaflet-interactive.selected-country {
+            filter: drop-shadow(0 0 8px rgba(46, 204, 113, 0.8)) 
+                    drop-shadow(0 0 16px rgba(46, 204, 113, 0.5));
+            animation: country-glow 2s ease-in-out infinite;
+        }
+
+        @keyframes country-glow {
+            0%, 100% {
+                filter: drop-shadow(0 0 8px rgba(46, 204, 113, 0.8)) 
+                        drop-shadow(0 0 16px rgba(46, 204, 113, 0.5));
+            }
+            50% {
+                filter: drop-shadow(0 0 12px rgba(46, 204, 113, 1)) 
+                        drop-shadow(0 0 24px rgba(46, 204, 113, 0.7));
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .leaflet-map {
+                height: 320px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .leaflet-map {
+                height: 280px;
+            }
+            
+            .map-container {
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .leaflet-map {
+                height: 240px;
+            }
+        }
+
+        .europe-map {
+            width: 100%;
+            height: auto;
+            max-width: 500px;
+            filter: drop-shadow(0 20px 60px rgba(0, 0, 0, 0.15));
+        }
+
+        .map-country {
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            fill: #d0d0d0;
+            stroke: #ffffff;
+            stroke-width: 2;
+        }
+
+        .map-country:hover {
+            filter: brightness(1.2) drop-shadow(0 10px 30px rgba(46, 204, 113, 0.4));
+            stroke: var(--primary-color);
+            stroke-width: 3;
+        }
+
+        .map-country.active {
+            fill: var(--primary-color);
+            animation: pulse 0.6s ease;
+        }
+
+        .map-country.inactive-active {
+            fill: var(--secondary-color);
+            opacity: 0.7;
+        }
+
+        .map-info {
+            flex: 1;
+            min-width: 300px;
+            grid-column: 2;
+            grid-row: 1 / 3;
+        }
+
+        .map-info h1 {
+            font-size: 3.5rem;
+            color: var(--dark-color);
+            margin-bottom: 1rem;
+            animation: slideInRight 0.8s ease;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .map-info p {
+            font-size: 1.2rem;
+            color: #7f8c8d;
+            margin-bottom: 2rem;
+            animation: slideInRight 0.8s ease 0.2s backwards;
+            line-height: 1.6;
+        }
+
+        .country-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-bottom: 2rem;
+            animation: slideInRight 0.8s ease 0.4s backwards;
+            grid-column: 1;
+            grid-row: 2;
+            width: auto;
+        }
+
+        .country-tag {
+            padding: 0.7rem 1.5rem;
+            background: var(--light-color);
+            color: var(--dark-color);
+            border: 2px solid transparent;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .country-tag:hover {
+            background: var(--primary-color);
+            color: var(--white);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(46, 204, 113, 0.3);
+        }
+
+        .country-tag.active {
+            background: var(--primary-color);
+            color: var(--white);
+            border-color: var(--secondary-color);
+            box-shadow: 0 10px 30px rgba(46, 204, 113, 0.4);
+        }
+
+        .selected-info {
+            background: linear-gradient(135deg, var(--light-color) 0%, #ffffff 100%);
+            padding: 2rem;
+            border-radius: 15px;
+            border-left: 5px solid var(--primary-color);
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            animation: slideInRight 0.8s ease 0.6s backwards;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        }
+
+        .selected-country-name {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .selected-country-desc {
+            font-size: 1.05rem;
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+
+        .cta-button-map {
+            display: inline-block;
+            padding: 1rem 2.5rem;
+            background: var(--primary-color);
+            color: var(--white);
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            animation: slideInRight 0.8s ease 0.8s backwards;
+            box-shadow: 0 10px 30px rgba(46, 204, 113, 0.3);
+            border: none;
+            cursor: pointer;
+            width: fit-content;
+        }
+
+        .cta-button-map:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(46, 204, 113, 0.4);
+            background: var(--secondary-color);
+        }
+
+        /* Responsive Map */
+        @media (max-width: 1024px) {
+            .map-container {
+                flex-direction: column;
+                gap: 2rem;
+            }
+
+            .map-info h1 {
+                font-size: 2.8rem;
+            }
+
+            .map-info p {
+                font-size: 1rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .hero {
+                margin-top: 80px;
+                min-height: auto;
+                padding: 2rem 0;
+            }
+
+            .map-container {
+                gap: 1.5rem;
+                padding: 2rem 1rem;
+            }
+
+            .map-wrapper {
+                max-width: 100%;
+            }
+
+            .europe-map {
+                max-width: 100%;
+            }
+
+            .map-info h1 {
+                font-size: 2rem;
+            }
+
+            .map-info p {
+                font-size: 0.95rem;
+            }
+
+            .country-selector {
+                gap: 0.5rem;
+            }
+
+            .country-tag {
+                padding: 0.6rem 1.2rem;
+                font-size: 0.85rem;
+            }
+
+            .selected-info {
+                padding: 1.5rem;
+                min-height: auto;
+            }
+
+            .selected-country-name {
+                font-size: 1.5rem;
+            }
+
+            .selected-country-desc {
+                font-size: 0.95rem;
+            }
+        }
+
+        /* Section Styles */
+        section {
+            padding: 5rem 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--dark-color);
+        }
+
+        .section-subtitle {
+            text-align: center;
+            font-size: 1.1rem;
+            color: #7f8c8d;
+            margin-bottom: 3rem;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* O Nas Section */
+        .about {
+            background: var(--light-color);
+        }
+
+        .about-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .about-card {
+            background: var(--white);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .about-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .about-card h3 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+
+        /* Wartości Section */
+        .values {
+            background: var(--white);
+        }
+
+        .values-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .value-item {
+            text-align: center;
+            padding: 2rem;
+            border-radius: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .value-item:hover {
+            background: var(--light-color);
+        }
+
+        .value-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .value-item h3 {
+            color: var(--dark-color);
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        /* Certyfikaty Section */
+        .certifications {
+            background: linear-gradient(135deg, var(--dark-color) 0%, #34495e 100%);
+            color: var(--white);
+        }
+
+        .cert-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .cert-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2rem;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .cert-card:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-5px);
+        }
+
+        .cert-card h3 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+            font-size: 1.4rem;
+        }
+
+        /* Partnerzy Section */
+        .partners {
+            background: var(--light-color);
+        }
+
+        .partners-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3rem;
+        }
+
+        .partner-logos {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 3rem;
+            flex-wrap: wrap;
+            margin-top: 2rem;
+        }
+
+        .partner-logo {
+            background: var(--white);
+            padding: 2rem 3rem;
+            border-radius: 15px;
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--dark-color);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .partner-logo:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Kontakt Section */
+        .contact {
+            background: var(--white);
+        }
+
+        .contact-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            margin-top: 3rem;
+        }
+
+        .contact-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .contact-icon {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            min-width: 30px;
+        }
+
+        .contact-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group label {
+            font-weight: 500;
+            color: var(--dark-color);
+        }
+
+        .form-group input,
+        .form-group textarea {
+            padding: 1rem;
+            border: 2px solid var(--light-color);
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 150px;
+        }
+
+        .submit-button {
+            padding: 1rem 2rem;
+            background: var(--primary-color);
+            color: var(--white);
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .submit-button:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(46, 204, 113, 0.3);
+        }
+
+        /* Footer */
+        footer {
+            background: var(--dark-color);
+            color: var(--white);
+            padding: 3rem 2rem 1rem;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 3rem;
+            margin-bottom: 2rem;
+        }
+
+        .footer-section h3 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .footer-section ul {
+            list-style: none;
+        }
+
+        .footer-section ul li {
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-section a {
+            color: var(--white);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .footer-section a:hover {
+            color: var(--primary-color);
+        }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #95a5a6;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Markets Carousel Section */
+        .markets {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: var(--white);
+            position: relative;
+            overflow: visible;
+            padding-top: 6rem;
+        }
+
+        .markets-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .markets-title-section {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .markets-title-section .section-title {
+            color: var(--white);
+            margin-bottom: 0.5rem;
+        }
+
+        .markets-title-section .section-subtitle {
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .carousel-wrapper {
+            position: relative;
+            padding: 2rem 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .carousel-content {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            max-width: 1000px;
+        }
+
+        .market-card {
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .market-flag {
+            font-size: 5rem;
+            line-height: 1;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: block;
+        }
+
+        .market-card:hover .market-flag {
+            font-size: 6rem;
+            filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.3));
+            transform: scale(1.2) translateY(-10px);
+        }
+
+        /* Tooltip/Popup - Market Description */
+        .market-tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%) translateY(-10px);
+            background: var(--white);
+            color: var(--dark-color);
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            min-width: 200px;
+            text-align: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            pointer-events: none;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            font-weight: 500;
+            margin-bottom: 1rem;
+        }
+
+        .market-tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 10px solid var(--white);
+        }
+
+        .market-card:hover .market-tooltip {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(-15px);
+        }
+
+        .market-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--white);
+            text-align: center;
+            transition: all 0.3s ease;
+            margin-top: 0.8rem;
+            letter-spacing: 0.5px;
+        }
+
+        .market-card:hover .market-name {
+            transform: scale(1.1);
+        }
+
+        .carousel-button {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.2);
+            color: var(--white);
+            border: 2px solid var(--white);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+        }
+
+        .carousel-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-50%) scale(1.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .carousel-button.prev {
+            left: -70px;
+        }
+
+        .carousel-button.next {
+            right: -70px;
+        }
+
+        /* Advanced Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 5px 20px rgba(46, 204, 113, 0.2); }
+            50% { box-shadow: 0 10px 40px rgba(46, 204, 113, 0.4); }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes pulse-map {
+            0% { 
+                fill: #2ecc71;
+                filter: drop-shadow(0 0 0 rgba(46, 204, 113, 0.7));
+            }
+            50% {
+                filter: drop-shadow(0 0 15px rgba(46, 204, 113, 0.9));
+            }
+            100% { 
+                fill: #2ecc71;
+                filter: drop-shadow(0 0 0 rgba(46, 204, 113, 0.7));
+            }
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+
+        /* Enhanced animations for elements */
+        .about-card {
+            animation: slideInLeft 0.8s ease;
+        }
+
+        .about-card:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .about-card:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        .value-item {
+            animation: slideInRight 0.8s ease;
+        }
+
+        .value-item:nth-child(1) { animation-delay: 0.1s; }
+        .value-item:nth-child(2) { animation-delay: 0.2s; }
+        .value-item:nth-child(3) { animation-delay: 0.3s; }
+        .value-item:nth-child(4) { animation-delay: 0.4s; }
+
+        .cert-card {
+            animation: slideInLeft 0.8s ease;
+        }
+
+        .cert-card:nth-child(1) { animation-delay: 0.1s; }
+        .cert-card:nth-child(2) { animation-delay: 0.2s; }
+        .cert-card:nth-child(3) { animation-delay: 0.3s; }
+        .cert-card:nth-child(4) { animation-delay: 0.4s; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links {
+                position: fixed;
+                right: -100%;
+                top: 80px;
+                flex-direction: column;
+                background: var(--white);
+                width: 100%;
+                text-align: center;
+                transition: 0.3s;
+                box-shadow: 0 10px 27px rgba(0, 0, 0, 0.05);
+                padding: 2rem 0;
+            }
+
+            .nav-links.active {
+                right: 0;
+            }
+
+            .burger {
+                display: flex;
+            }
+
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .hero p {
+                font-size: 1rem;
+            }
+
+            .section-title {
+                font-size: 2rem;
+            }
+
+            .contact-content {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-content {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+
+            .carousel-button {
+                width: 40px;
+                height: 40px;
+                font-size: 1.2rem;
+            }
+
+            .carousel-button.prev {
+                left: -55px;
+            }
+
+            .carousel-button.next {
+                right: -55px;
+            }
+
+            .market-flag {
+                font-size: 4rem;
+            }
+
+            .market-card:hover .market-flag {
+                font-size: 4.5rem;
+            }
+
+            .market-name {
+                font-size: 1rem;
+            }
+
+            .market-tooltip {
+                min-width: 180px;
+                font-size: 0.85rem;
+                padding: 0.8rem 1.2rem;
+            }
+
+            .carousel-wrapper {
+                gap: 1rem;
+            }
+
+            .carousel-content {
+                gap: 1.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .market-flag {
+                font-size: 3rem;
+            }
+
+            .market-card:hover .market-flag {
+                font-size: 3.5rem;
+            }
+
+            .market-name {
+                font-size: 0.9rem;
+            }
+
+            .market-tooltip {
+                min-width: 150px;
+                font-size: 0.8rem;
+                padding: 0.7rem 1rem;
+            }
+
+            .carousel-button.prev {
+                left: -45px;
+            }
+
+            .carousel-button.next {
+                right: -45px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav id="navbar">
+        <div class="nav-container">
+            <a href="#" class="logo">🌱 Betlife <span>Food</span></a>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#home">Start</a></li>
+                <li><a href="#about">O Nas</a></li>
+                <li><a href="#values">Wartości</a></li>
+                <li><a href="#certifications">Certyfikaty</a></li>
+                <li><a href="#partners">Partnerzy</a></li>
+                <li><a href="#markets">Rynki</a></li>
+                <li><a href="#contact">Kontakt</a></li>
+            </ul>
+            <div class="burger" id="burger">
+                <div></div>
+                <div></div>
+                <div></div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Interactive Map Section -->
+    <section class="hero" id="home">
+        <div class="map-container">
+            <div class="map-wrapper">
+                <div id="map" class="leaflet-map"></div>
+            </div>
+
+            <div class="country-selector">
+                <button class="country-tag" onclick="selectCountry('germany')">🇩🇪 Niemcy</button>
+                <button class="country-tag" onclick="selectCountry('france')">🇫🇷 Francja</button>
+                <button class="country-tag" onclick="selectCountry('italy')">🇮🇹 Włochy</button>
+                <button class="country-tag" onclick="selectCountry('spain')">🇪🇸 Hiszpania</button>
+                <button class="country-tag" onclick="selectCountry('netherlands')">🇳🇱 Holandia</button>
+                <button class="country-tag" onclick="selectCountry('belgium')">🇧🇪 Belgia</button>
+                <button class="country-tag" onclick="selectCountry('sweden')">🇸🇪 Szwecja</button>
+                <button class="country-tag" onclick="selectCountry('ireland')">🇮🇪 Irlandia</button>
+            </div>
+
+            <div class="map-info">
+                <h1>Sprzedawaj Zdrowią<br>Po Całej Europie</h1>
+                <p>Betlife Food łączy najlepszych producentów zdrowej żywności z europejskimi rynkami. Wybierz kraj, aby dowiedzieć się więcej.</p>
+
+                <div class="selected-info">
+                    <div class="selected-country-name">📍 Wybierz kraj</div>
+                    <div class="selected-country-desc">Najedź na mapę lub kliknij na jedną z flag poniżej, aby zobaczyć szczegóły rynku.</div>
+                </div>
+
+                <button class="cta-button-map" onclick="openMarketModal()">
+                    Dowiedz się więcej ↓
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Market Insights Modal -->
+    <div id="marketModal" class="modal" aria-hidden="true">
+        <div class="modal-backdrop" onclick="closeMarketModal()"></div>
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <button class="modal-close" onclick="closeMarketModal()" aria-label="Zamknij">×</button>
+            <h3 id="modalTitle" class="modal-title">Rynek</h3>
+            <p id="modalSubtitle" class="modal-subtitle"></p>
+            <div id="modalInsights" class="modal-insights"></div>
+            <div id="modalStats" class="modal-stats"></div>
+        </div>
+    </div>
+
+    <!-- O Nas Section -->
+    <section class="about" id="about">
+        <div class="container">
+            <h2 class="section-title">Kim Jesteśmy</h2>
+            <p class="section-subtitle">Betlife Food to przedsiębiorstwo e-commerce specjalizujące się w dystrybucji zdrowej i alternatywnej żywności na rynkach Unii Europejskiej</p>
+            <div class="about-content">
+                <div class="about-card">
+                    <h3>🚀 Strategia Amazon FBA</h3>
+                    <p>Wykorzystujemy wyłącznie usługi logistyczne Amazon FBA, zapewniając najwyższe standardy magazynowania, szybką dostawę oraz pełne wymogi sanitarne związane z żywnością.</p>
+                </div>
+                <div class="about-card">
+                    <h3>🌍 Rynki Europejskie</h3>
+                    <p>Działamy na terenie całej Unii Europejskiej, dostarczając produkty do klientów końcowych zgodnie z lokalnymi przepisami i regulacjami prawnymi każdego kraju.</p>
+                </div>
+                <div class="about-card">
+                    <h3>🤝 Filozofia Współpracy</h3>
+                    <p>Współpracujemy tylko z producentami, którzy podzielają naszą filozofię biznesu opartą na jakości, szczerości i zaufaniu. To gwarantuje najlepsze produkty dla naszych klientów.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Wartości Section -->
+    <section class="values" id="values">
+        <div class="container">
+            <h2 class="section-title">Nasze Wartości</h2>
+            <p class="section-subtitle">Fundamenty, na których budujemy naszą działalność</p>
+            <div class="values-grid">
+                <div class="value-item">
+                    <div class="value-icon">✨</div>
+                    <h3>Jakość</h3>
+                    <p>Wybieramy tylko najlepsze produkty od zaufanych producentów, którzy spełniają najwyższe standardy.</p>
+                </div>
+                <div class="value-item">
+                    <div class="value-icon">🛡️</div>
+                    <h3>Szczerość</h3>
+                    <p>Transparentność w działaniu i komunikacji z partnerami oraz klientami jest dla nas priorytetem.</p>
+                </div>
+                <div class="value-item">
+                    <div class="value-icon">🤝</div>
+                    <h3>Zaufanie</h3>
+                    <p>Budujemy długoterminowe relacje oparte na wzajemnym zaufaniu i wspólnych wartościach.</p>
+                </div>
+                <div class="value-item">
+                    <div class="value-icon">🌱</div>
+                    <h3>Zdrowie</h3>
+                    <p>Promujemy zdrowy styl życia poprzez dostarczanie alternatywnej i zdrowszej żywności.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Certyfikaty i Zgodność -->
+    <section class="certifications" id="certifications">
+        <div class="container">
+            <h2 class="section-title">Certyfikaty i Zgodność Prawna</h2>
+            <p class="section-subtitle">Działamy zgodnie z najwyższymi standardami prawnymi Unii Europejskiej</p>
+            <div class="cert-grid">
+                <div class="cert-card">
+                    <h3>♻️ EPR - Extended Producer Responsibility</h3>
+                    <p>Jesteśmy w pełni odpowiedzialni za wszystkie regulacje związane z EPR we wszystkich krajach UE, w których działamy. Dbamy o środowisko i recycling opakowań.</p>
+                </div>
+                <div class="cert-card">
+                    <h3>📋 GS1 Polska</h3>
+                    <p>Jesteśmy częścią programu GS1 Polska. Wszystkie nasze produkty i zestawy żywności są w pełni legalnie wprowadzone do obrotu zgodnie z normami identyfikacji produktów.</p>
+                </div>
+                <div class="cert-card">
+                    <h3>🚫 Dyrektywa SUP</h3>
+                    <p>Spełniamy wymogi Dyrektywy Single-Use Plastic i innych regulacji dotyczących opakowań i ochrony środowiska w krajach UE.</p>
+                </div>
+                <div class="cert-card">
+                    <h3>⚖️ Zgodność Prawna</h3>
+                    <p>Dostarczamy produkty klientom końcowym zgodnie z literą prawa w każdym kraju UE, przestrzegając lokalnych przepisów dotyczących żywności.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Partnerzy -->
+    <section class="partners" id="partners">
+        <div class="container">
+            <h2 class="section-title">Nasi Partnerzy</h2>
+            <p class="section-subtitle">Współpracujemy z liderami branży e-commerce i logistyki</p>
+            <div class="partners-content">
+                <div class="partner-logos">
+                    <div class="partner-logo">Amazon FBA</div>
+                    <div class="partner-logo">GS1 Polska</div>
+                </div>
+                <p style="max-width: 700px; text-align: center; margin-top: 2rem;">
+                    Nasze partnerstwa opierają się na wspólnych wartościach i dążeniu do doskonałości. Dzięki współpracy z Amazon FBA i GS1 Polska możemy zapewnić najwyższy poziom usług i zgodność z międzynarodowymi standardami.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Markets Carousel Section -->
+    <section class="markets" id="markets">
+        <div class="markets-container">
+            <div class="markets-title-section">
+                <h2 class="section-title">Nasze Rynki Europejskie</h2>
+                <p class="section-subtitle">Odkryj kraje, w których działamy. Najedź na flagi, aby zobaczyć szczegóły!</p>
+            </div>
+            
+            <div class="carousel-wrapper">
+                <button class="carousel-button prev" onclick="scrollCarouselMarkets('left')">❮</button>
+                
+                <div class="carousel-content" id="marketCarousel">
+                    <div class="market-card">
+                        <div class="market-tooltip">Największy rynek europejski z najwyższą sprzedażą zdrowszej żywności</div>
+                        <div class="market-flag">🇩🇪</div>
+                        <div class="market-name">Niemcy</div>
+                    </div>
+                    
+                    <div class="market-card">
+                        <div class="market-tooltip">Centrum kulinarnych innowacji i gastronomii alternatywnej</div>
+                        <div class="market-flag">🇫🇷</div>
+                        <div class="market-name">Francja</div>
+                    </div>
+                    
+                    <div class="market-card">
+                        <div class="market-tooltip">Tradycja ekologicznej produkcji żywności i zdrowotności</div>
+                        <div class="market-flag">🇮🇹</div>
+                        <div class="market-name">Włochy</div>
+                    </div>
+                    
+                    <div class="market-card">
+                        <div class="market-tooltip">Lider produkcji organicznej z bogatą tradycją zdrowotną</div>
+                        <div class="market-flag">🇪🇸</div>
+                        <div class="market-name">Hiszpania</div>
+                    </div>
+                    
+                    <div class="market-card">
+                        <div class="market-tooltip">Hub logistyczny z najnowocześniejszymi standardami magazynowania</div>
+                        <div class="market-flag">🇳🇱</div>
+                        <div class="market-name">Holandia</div>
+                    </div>
+                    
+                    <div class="market-card">
+                        <div class="market-tooltip">Specjaliści w produkcji zdrowych przekąsek i batonów proteinowych</div>
+                        <div class="market-flag">🇧🇪</div>
+                        <div class="market-name">Belgia</div>
+                    </div>
+                    
+                    <div class="market-card">
+                        <div class="market-tooltip">Przodownik zrównoważonego rozwoju i ekologicznych rozwiązań</div>
+                        <div class="market-flag">🇸🇪</div>
+                        <div class="market-name">Szwecja</div>
+                    </div>
+                    
+                    <div class="market-card">
+                        <div class="market-tooltip">Dynamiczny rynek ze wzrastającym zainteresowaniem zdrowotną żywnością</div>
+                        <div class="market-flag">🇮🇪</div>
+                        <div class="market-name">Irlandia</div>
+                    </div>
+                </div>
+                
+                <button class="carousel-button next" onclick="scrollCarouselMarkets('right')">❯</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Kontakt -->
+    <section class="contact" id="contact">
+        <div class="container">
+            <h2 class="section-title">Skontaktuj się z nami</h2>
+            <p class="section-subtitle">Jesteś producentem zdrowej żywności? Skontaktuj się z nami i dołącz do naszej sieci partnerów!</p>
+            <div class="contact-content">
+                <div class="contact-info">
+                    <div class="contact-item">
+                        <div class="contact-icon">📧</div>
+                        <div>
+                            <h3>Email</h3>
+                            <p>kontakt@betlifefood.eu</p>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">📍</div>
+                        <div>
+                            <h3>Lokalizacja</h3>
+                            <p>Polska / Unia Europejska</p>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">🌐</div>
+                        <div>
+                            <h3>Rynki</h3>
+                            <p>Amazon EU - wszystkie kraje Unii Europejskiej</p>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">⏰</div>
+                        <div>
+                            <h3>Dostępność</h3>
+                            <p>Pon-Pt: 9:00 - 17:00 CET</p>
+                        </div>
+                    </div>
+                </div>
+                <form class="contact-form">
+                    <div class="form-group">
+                        <label for="name">Imię i Nazwisko *</label>
+                        <input type="text" id="name" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email *</label>
+                        <input type="email" id="email" name="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="company">Firma</label>
+                        <input type="text" id="company" name="company">
+                    </div>
+                    <div class="form-group">
+                        <label for="message">Wiadomość *</label>
+                        <textarea id="message" name="message" required></textarea>
+                    </div>
+                    <button type="submit" class="submit-button">Wyślij Wiadomość</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>Betlife Food</h3>
+                <p>Zdrowa żywność dla Europy. Jakość, szczerość, zaufanie.</p>
+            </div>
+            <div class="footer-section">
+                <h3>Szybkie Linki</h3>
+                <ul>
+                    <li><a href="#about">O Nas</a></li>
+                    <li><a href="#values">Wartości</a></li>
+                    <li><a href="#certifications">Certyfikaty</a></li>
+                    <li><a href="#contact">Kontakt</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h3>Zgodność Prawna</h3>
+                <ul>
+                    <li>EPR - Rozszerzona Odpowiedzialność Producenta</li>
+                    <li>GS1 Polska</li>
+                    <li>Dyrektywa SUP</li>
+                    <li>Regulacje UE</li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h3>Platforma</h3>
+                <ul>
+                    <li>Amazon FBA EU</li>
+                    <li>Logistyka i Magazynowanie</li>
+                    <li>Dystrybucja Międzynarodowa</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 Betlife Food. Wszelkie prawa zastrzeżone.</p>
+        </div>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+        // Initialize map
+        const map = L.map('map', {
+            attributionControl: false
+        }).setView([54.5260, 15.2551], 3.5);
+        
+        // Add minimalist base layer - light gray
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
+            maxZoom: 19,
+            attribution: ''
+        }).addTo(map);
+
+        let selectedCountryLayer = null;
+        const countryLayers = {};
+        const countryBounds = {};
+
+        // Countries data with ISO codes
+        const countriesData = {
+            germany: { 
+                flag: '🇩🇪', 
+                name: 'Niemcy', 
+                iso: 'DEU',
+                description: 'Największy rynek europejski z najwyższą sprzedażą produktów zdrowszej żywności. Silny nacisk na organiczną produkcję i ekologiczne rozwiązania.',
+                bounds: [[47.3, 5.9], [55.1, 15.0]],
+                insights: [
+                    'Rosnąca świadomość zdrowego odżywiania – wzrost kategorii +11% r/r',
+                    'Silny segment produktów ekologicznych i bezglutenowych',
+                    'E-commerce żywności z wysoką penetracją subskrypcji'
+                ],
+                stats: { growthYoY: '11%', organicShare: '28%', onlinePenetration: '47%' }
+            },
+            france: { 
+                flag: '🇫🇷', 
+                name: 'Francja', 
+                iso: 'FRA',
+                description: 'Centrum kulinarnych innowacji i gastronomii alternatywnej. Wysoka świadomość konsumentów dotycząca jakości i pochodzenia produktów.',
+                bounds: [[41.3, -5.2], [51.1, 9.6]],
+                insights: [
+                    'Silna preferencja produktów bio – największy udział w UE',
+                    'Wzrost sprzedaży online żywności premium +9% r/r',
+                    'Kanał marketplace rośnie dzięki szybkim dostawom'
+                ],
+                stats: { growthYoY: '9%', organicShare: '32%', onlinePenetration: '43%' }
+            },
+            italy: { 
+                flag: '🇮🇹', 
+                name: 'Włochy', 
+                iso: 'ITA',
+                description: 'Tradycja ekologicznej produkcji żywności i zdrowotności. Silne tradycje dietetyczne i wysoka wartość średnia koszyka.',
+                bounds: [[36.6, 6.6], [47.1, 18.5]],
+                insights: [
+                    'Dynamiczny wzrost kategorii roślinnych i proteinowych',
+                    'Konsumenci cenią transparentne pochodzenie produktów',
+                    'Marketplace napędza ekspansję marek niszowych'
+                ],
+                stats: { growthYoY: '8%', organicShare: '25%', onlinePenetration: '38%' }
+            },
+            spain: { 
+                flag: '🇪🇸', 
+                name: 'Hiszpania', 
+                iso: 'ESP',
+                description: 'Lider produkcji organicznej w Europie z bogatą tradycją zdrowotną. Rosnący rynek produktów premium i alternatywnych.',
+                bounds: [[35.9, -9.3], [43.8, 3.3]],
+                insights: [
+                    'Silny popyt na produkty bez cukru i bezglutenowe',
+                    'E-commerce żywności rośnie dwucyfrowo – +12% r/r',
+                    'Ekologiczne certyfikaty zwiększają konwersję sprzedaży'
+                ],
+                stats: { growthYoY: '12%', organicShare: '23%', onlinePenetration: '40%' }
+            },
+            netherlands: { 
+                flag: '🇳🇱', 
+                name: 'Holandia', 
+                iso: 'NLD',
+                description: 'Hub logistyczny z najnowocześniejszymi standardami magazynowania. Idealne miejsce dla dystrybucji do reszty Europy.',
+                bounds: [[50.8, 3.4], [53.6, 7.2]],
+                insights: [
+                    'Najwyższa efektywność logistyczna i szybkie dostawy D+1',
+                    'Wysoka akceptacja produktów wegańskich i keto',
+                    'Kanał marketplace z dużym udziałem cross-border'
+                ],
+                stats: { growthYoY: '10%', organicShare: '27%', onlinePenetration: '55%' }
+            },
+            belgium: { 
+                flag: '🇧🇪', 
+                name: 'Belgia', 
+                iso: 'BEL',
+                description: 'Specjaliści w produkcji zdrowych przekąsek i batonów proteinowych. Wysoka penetracja rynku fitnessu i zdrowia.',
+                bounds: [[49.5, 2.5], [51.5, 6.4]],
+                insights: [
+                    'Stabilny wzrost kategorii przekąsek funkcjonalnych',
+                    'Konsumenci cenią czyste etykiety i krótkie składy',
+                    'Sprzedaż online zwiększa udział w koszyku zakupowym'
+                ],
+                stats: { growthYoY: '7%', organicShare: '22%', onlinePenetration: '41%' }
+            },
+            sweden: { 
+                flag: '🇸🇪', 
+                name: 'Szwecja', 
+                iso: 'SWE',
+                description: 'Przodownik zrównoważonego rozwoju i ekologicznych rozwiązań. Konsumenci gotowi płacić premium za wysokiej jakości produkty.',
+                bounds: [[55.3, 11.0], [69.1, 24.2]],
+                insights: [
+                    'Najwyższa gotowość do płacenia premium za eco',
+                    'Silny segment roślinny i bezlaktozowy',
+                    'E-commerce z wysoką lojalnością subskrypcyjną'
+                ],
+                stats: { growthYoY: '9%', organicShare: '35%', onlinePenetration: '58%' }
+            },
+            ireland: { 
+                flag: '🇮🇪', 
+                name: 'Irlandia', 
+                iso: 'IRL',
+                description: 'Dynamiczny rynek ze wzrastającym zainteresowaniem zdrowotną żywnością. Rosnąca liczba konsumentów szukających alternatywnych produktów.',
+                bounds: [[51.4, -10.5], [55.4, -5.4]],
+                insights: [
+                    'Wzrost popytu na produkty prozdrowotne +10% r/r',
+                    'Mocny kanał online i marketplaces',
+                    'Zainteresowanie produktami proteinowymi i bezcukrowymi'
+                ],
+                stats: { growthYoY: '10%', organicShare: '24%', onlinePenetration: '46%' }
+            }
+        };
+
+        // Mapa ISO do ID (z alternatywnymi kodami)
+        const isoToCountryId = {
+            'DEU': 'germany',
+            'FRA': 'france',
+            'FXX': 'france',  // Alternatywny kod dla Francji (Metropolitan)
+            'ITA': 'italy',
+            'ESP': 'spain',
+            'NLD': 'netherlands',
+            'BEL': 'belgium',
+            'SWE': 'sweden',
+            'IRL': 'ireland'
+        };
+
+        // Pobierz GeoJSON z Natural Earth - sprawdzone źródło
+        fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson')
+            .then(res => res.json())
+            .then(data => {
+                console.log('GeoJSON załadowany, krajów:', data.features.length);
+                data.features.forEach(feature => {
+                    const iso = feature.properties.ISO_A3;
+                    const name = feature.properties.NAME || feature.properties.ADMIN;
+                    
+                    // Debug: pokaż wszystkie właściwości dla Francji
+                    if (name && name.toLowerCase().includes('france')) {
+                        console.log('FRANCJA ZNALEZIONA:', {
+                            name: name,
+                            iso_a3: iso,
+                            iso_a2: feature.properties.ISO_A2,
+                            admin: feature.properties.ADMIN,
+                            allProps: feature.properties
+                        });
+                    }
+                    
+                    // Sprawdź zarówno ISO_A3 jak i nazwę kraju
+                    let countryId = isoToCountryId[iso];
+                    
+                    // Specjalna obsługa dla Francji po nazwie
+                    if (!countryId && name && name.toLowerCase().includes('france')) {
+                        countryId = 'france';
+                        console.log('Francja dopasowana po nazwie!');
+                    }
+
+                    if (countryId) {
+                        console.log('Rysowanie kraju:', countryId, iso, name);
+                    }
+
+                    // Rysuj wszystkie kraje
+                    const layer = L.geoJSON(feature, {
+                        style: {
+                            fillColor: countryId ? '#f0f0f0' : '#ffffff',
+                            color: countryId ? '#d0d0d0' : '#e8e8e8',
+                            weight: countryId ? 2 : 0.5,
+                            opacity: 1,
+                            fillOpacity: countryId ? 0.4 : 0.1
+                        }
+                    }).addTo(map);
+
+                    // Tylko nasze 8 krajów mają interakcje
+                    if (countryId) {
+                        countryLayers[countryId] = layer;
+                        
+                        // Użyj własnych granic zamiast getBounds() - wyeliminuje terytoria zamorskie
+                        if (countriesData[countryId].bounds) {
+                            countryBounds[countryId] = countriesData[countryId].bounds;
+                        } else {
+                            countryBounds[countryId] = layer.getBounds();
+                        }
+                        
+                        layer.on('click', function(e) {
+                            e.originalEvent.stopPropagation();
+                            console.log('Kliknięto kraj:', countryId);
+                            selectCountry(countryId);
+                        });
+                        
+                        layer.on('mouseover', function() {
+                            if (selectedCountryLayer !== countryId) {
+                                this.setStyle({
+                                    color: '#a3e4a3',
+                                    weight: 2.5
+                                });
+                            }
+                        });
+                        
+                        layer.on('mouseout', function() {
+                            if (selectedCountryLayer !== countryId) {
+                                this.setStyle({
+                                    color: '#d0d0d0',
+                                    weight: 2
+                                });
+                            }
+                        });
+                    }
+                });
+                console.log('Wczytane warstwy krajów:', Object.keys(countryLayers));
+                console.log('Wszystkie dane krajów:', countriesData);
+            })
+            .catch(err => {
+                console.error('Błąd ładowania mapy:', err);
+            });
+
+        // Select country function
+        function selectCountry(countryId) {
+            // Remove previous selection
+            if (selectedCountryLayer && countryLayers[selectedCountryLayer]) {
+                countryLayers[selectedCountryLayer].setStyle({
+                    fillColor: '#f0f0f0',
+                    color: '#d0d0d0',
+                    weight: 2,
+                    fillOpacity: 0.4
+                });
+            }
+
+            // Add new selection with bright green fill
+            if (countryLayers[countryId]) {
+                countryLayers[countryId].setStyle({
+                    fillColor: '#2ecc71',
+                    color: '#27ae60',
+                    weight: 3,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                });
+                countryLayers[countryId].bringToFront();
+                
+                // Zoom to country bounds with animation
+                if (countryBounds[countryId]) {
+                    map.fitBounds(countryBounds[countryId], { 
+                        padding: [50, 50],
+                        animate: true,
+                        duration: 0.8
+                    });
+                }
+            }
+
+            selectedCountryLayer = countryId;
+            const data = countriesData[countryId];
+            if (!data) return;
+
+            // Update country tags
+            document.querySelectorAll('.country-tag').forEach(tag => {
+                tag.classList.remove('active');
+            });
+            const activeTag = document.querySelector(`[onclick="selectCountry('${countryId}')"]`);
+            if (activeTag) activeTag.classList.add('active');
+
+            // Update info display
+            document.querySelector('.selected-country-name').innerHTML = `${data.flag} ${data.name}`;
+            document.querySelector('.selected-country-desc').innerHTML = data.description;
+
+            // Add animation
+            const selectedInfo = document.querySelector('.selected-info');
+            selectedInfo.style.animation = 'none';
+            setTimeout(() => {
+                selectedInfo.style.animation = 'slideInRight 0.6s ease';
+            }, 10);
+        }
+
+        // Mobile Navigation Toggle
+        const burger = document.getElementById('burger');
+        const navLinks = document.getElementById('navLinks');
+
+        burger.addEventListener('click', () => {
+            navLinks.classList.toggle('active');
+        });
+
+        // Close mobile menu when clicking on a link
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', () => {
+                navLinks.classList.remove('active');
+            });
+        });
+
+        // Smooth scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Navbar scroll effect
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 100) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+
+        // Carousel functionality for markets
+        function scrollCarouselMarkets(direction) {
+            const carousel = document.getElementById('marketCarousel');
+            const cardWidth = carousel.querySelector('.market-card').offsetWidth;
+            const gap = 32; // gap is 2rem = 32px
+            const scrollAmount = cardWidth + gap;
+            
+            if (direction === 'left') {
+                carousel.scrollBy({
+                    left: -scrollAmount,
+                    behavior: 'smooth'
+                });
+            } else {
+                carousel.scrollBy({
+                    left: scrollAmount,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        // Keyboard support for carousel
+        document.addEventListener('keydown', (e) => {
+            const carousel = document.getElementById('marketCarousel');
+            if (carousel && document.activeElement === document.body) {
+                if (e.key === 'ArrowLeft') scrollCarouselMarkets('left');
+                if (e.key === 'ArrowRight') scrollCarouselMarkets('right');
+            }
+        });
+
+        // Touch support for mobile carousel
+        const carouselMarkets = document.getElementById('marketCarousel');
+        if (carouselMarkets) {
+            let isDown = false;
+            let startX;
+            let scrollLeft;
+
+            carouselMarkets.addEventListener('mousedown', (e) => {
+                isDown = true;
+                carouselMarkets.style.cursor = 'grabbing';
+                startX = e.pageX - carouselMarkets.offsetLeft;
+                scrollLeft = carouselMarkets.scrollLeft;
+            });
+
+            carouselMarkets.addEventListener('mouseleave', () => {
+                isDown = false;
+                carouselMarkets.style.cursor = 'grab';
+            });
+
+            carouselMarkets.addEventListener('mouseup', () => {
+                isDown = false;
+                carouselMarkets.style.cursor = 'grab';
+            });
+
+            carouselMarkets.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - carouselMarkets.offsetLeft;
+                const walk = (x - startX) * 1.5;
+                carouselMarkets.scrollLeft = scrollLeft - walk;
+            });
+
+            // Touch events for mobile
+            carouselMarkets.addEventListener('touchstart', (e) => {
+                startX = e.touches[0].clientX;
+                scrollLeft = carouselMarkets.scrollLeft;
+            });
+
+            carouselMarkets.addEventListener('touchmove', (e) => {
+                const x = e.touches[0].clientX;
+                const walk = (startX - x) * 2;
+                carouselMarkets.scrollLeft = scrollLeft + walk;
+            });
+        }
+
+        // Form submission (you'll need to connect this to your backend)
+        const contactForm = document.querySelector('.contact-form');
+        if (contactForm) {
+            contactForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                alert('Dziękujemy za wiadomość! Skontaktujemy się z Tobą wkrótce.');
+                e.target.reset();
+            });
+        }
+
+        // Intersection Observer for animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        // Observe all cards and sections
+        document.querySelectorAll('.about-card, .value-item, .cert-card, .market-card').forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(30px)';
+            el.style.transition = 'all 0.6s ease';
+            observer.observe(el);
+        });
+
+        // Add scroll reveal animations
+        const revealElements = document.querySelectorAll('.section-title, .section-subtitle');
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.animation = 'slideInLeft 0.8s ease forwards';
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.5 });
+
+        revealElements.forEach(el => revealObserver.observe(el));
+
+        // Add parallax effect on hero section
+        window.addEventListener('scroll', () => {
+            const hero = document.querySelector('.hero');
+            if (hero && window.scrollY < window.innerHeight) {
+                hero.style.backgroundPosition = `0 ${window.scrollY * 0.5}px`;
+            }
+        });
+
+        // Trigger animations when elements come into view
+        const elementsToAnimate = document.querySelectorAll('.market-card, .about-card, .cert-card');
+        const animationObserver = new IntersectionObserver((entries) => {
+            entries.forEach((entry, index) => {
+                if (entry.isIntersecting) {
+                    entry.target.style.animationDelay = `${index * 0.1}s`;
+                }
+            });
+        }, { threshold: 0.3 });
+
+        elementsToAnimate.forEach(el => animationObserver.observe(el));
+
+        // Modal controls
+        function openMarketModal() {
+            const modal = document.getElementById('marketModal');
+            const titleEl = document.getElementById('modalTitle');
+            const subEl = document.getElementById('modalSubtitle');
+            const insightsEl = document.getElementById('modalInsights');
+            const statsEl = document.getElementById('modalStats');
+
+            const countryId = selectedCountryLayer || 'germany';
+            const data = countriesData[countryId];
+            if (!data) return;
+
+            titleEl.textContent = `${data.flag} ${data.name}`;
+            subEl.textContent = data.description;
+
+            // Insights list
+            const insights = (data.insights && data.insights.length) ? data.insights : [
+                'Wzrost udziału kategorii zdrowej żywności w koszyku zakupowym',
+                'Rosnąca świadomość prozdrowotna wśród konsumentów oraz trend clean label',
+                'Marketplace i szybka logistyka zwiększają konwersję online'
+            ];
+            insightsEl.innerHTML = `<ul>${insights.map(i => `<li>${i}</li>`).join('')}</ul>`;
+
+            // Stats cards
+            const stats = data.stats || { growthYoY: '8%', organicShare: '26%', onlinePenetration: '44%' };
+            statsEl.innerHTML = [
+                `<div class="stat-card"><div class="stat-label">Wzrost r/r</div><div class="stat-value">${stats.growthYoY}</div></div>`,
+                `<div class="stat-card"><div class="stat-label">Udział BIO</div><div class="stat-value">${stats.organicShare}</div></div>`,
+                `<div class="stat-card"><div class="stat-label">Penetracja online</div><div class="stat-value">${stats.onlinePenetration}</div></div>`
+            ].join('');
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeMarketModal() {
+            const modal = document.getElementById('marketModal');
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        // ESC to close modal
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeMarketModal();
+        });
+    </script>
+</body>
+</html>
